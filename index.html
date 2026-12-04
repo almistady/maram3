@@ -40,7 +40,7 @@ button:focus-visible{outline:3px solid var(--sun);outline-offset:3px}
 .sp{flex:1}
 .round{width:46px;height:46px;border-radius:50%;background:rgba(255,255,255,.15);display:grid;place-items:center;flex:none}
 .round svg{width:26px;height:26px}
-#wrap{flex:1;display:grid;place-items:center;width:100%;min-height:0;position:relative}
+#wrap{flex:1;display:grid;place-items:center;width:100%;min-height:0;position:relative;overflow:hidden;padding:6px 0}
 #cv{display:block;border-radius:14px;background:rgba(10,10,40,.55);box-shadow:0 0 0 3px rgba(255,255,255,.15),0 10px 30px rgba(0,0,0,.35)}
 .pad{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;width:100%;max-width:520px;flex:none;margin-top:10px}
 .pad button{height:76px;border-radius:22px;background:var(--c);box-shadow:0 6px 0 var(--d);display:grid;place-items:center;touch-action:none}
@@ -61,7 +61,7 @@ button:focus-visible{outline:3px solid var(--sun);outline-offset:3px}
 </style>
 </head>
 <body>
-<div class="top">
+<div class="top" id="topbar">
   <div class="pill"><small>النقاط</small><b id="sc">٠</b></div>
   <div class="pill"><small>الصفوف</small><b id="ln">٠</b></div>
   <div class="next"><small>التالي</small><canvas id="nx"></canvas></div>
@@ -70,7 +70,7 @@ button:focus-visible{outline:3px solid var(--sun);outline-offset:3px}
   <button class="round" id="pause" aria-label="إيقاف مؤقت"><svg viewBox="0 0 24 24"><rect x="6" y="5" width="4" height="14" rx="1.5" fill="#fff"/><rect x="14" y="5" width="4" height="14" rx="1.5" fill="#fff"/></svg></button>
 </div>
 <div id="wrap"><canvas id="cv"></canvas></div>
-<div class="pad">
+<div class="pad" id="pad">
   <button id="bR" style="--c:#4d96ff;--d:#2f6fd0" aria-label="يمين"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7" stroke="#fff" stroke-width="3.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
   <button id="bRot" style="--c:#ff6fa8;--d:#d64c86" aria-label="تدوير"><svg viewBox="0 0 24 24"><path d="M19 12a7 7 0 1 1-2.1-5M19 4v4h-4" stroke="#fff" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
   <button id="bD" style="--c:#2ecc71;--d:#1f9d57" aria-label="نزول"><svg viewBox="0 0 24 24"><path d="M5 9l7 7 7-7" stroke="#fff" stroke-width="3.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
@@ -119,7 +119,12 @@ function fits(cells,x,y){return cells.every(([cx,cy])=>{const gx=x+cx,gy=y+cy;re
 
 /* sizing */
 function resize(){
-  const w=$('wrap'),W=w.clientWidth-8,H=w.clientHeight-8;
+  const vv=window.visualViewport,VH=Math.round(vv?vv.height:innerHeight);
+  document.body.style.height=VH+'px';
+  const cs=getComputedStyle(document.body),padY=parseFloat(cs.paddingTop)+parseFloat(cs.paddingBottom);
+  const padEl=$('pad'),pm=parseFloat(getComputedStyle(padEl).marginTop)||0;
+  const H=VH-padY-$('topbar').offsetHeight-padEl.offsetHeight-pm-24;   /* room left for the board, with a safety gap */
+  const W=$('wrap').clientWidth-8;
   cell=Math.max(10,Math.floor(Math.min(W/COLS,H/ROWS)));dpr=window.devicePixelRatio||1;
   cv.width=COLS*cell*dpr;cv.height=ROWS*cell*dpr;cv.style.width=COLS*cell+'px';cv.style.height=ROWS*cell+'px';
   g.setTransform(dpr,0,0,dpr,0,0);
@@ -235,7 +240,11 @@ $('again').addEventListener('click',()=>{unlock();start(mode)});
 document.querySelectorAll('#start .big').forEach(b=>b.addEventListener('click',()=>{unlock();start(+b.dataset.m)}));
 function showStart(){[0,1].forEach(m=>{const b=store.get('best'+m);$('b'+m).textContent=b?`(أفضل: ${ar(b)})`:''});$('start').classList.remove('hide')}
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&running&&!paused)pause(true)});
-let rt;addEventListener('resize',()=>{clearTimeout(rt);rt=setTimeout(resize,100)});
+let rt;const later=()=>{clearTimeout(rt);rt=setTimeout(resize,100)};
+addEventListener('resize',later);addEventListener('orientationchange',()=>setTimeout(resize,300));
+if(window.visualViewport)visualViewport.addEventListener('resize',later);
+addEventListener('load',resize);setTimeout(resize,400);setTimeout(resize,1200);
+try{document.fonts&&document.fonts.ready.then(resize)}catch(e){}
 resize();showStart();
 }
 </script>
